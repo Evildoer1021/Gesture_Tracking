@@ -2,6 +2,7 @@ import cv2
 import time
 import mediapipe as mp
 
+
 video = cv2.VideoCapture(0) # use the webcam
 
 vision = mp.tasks.vision

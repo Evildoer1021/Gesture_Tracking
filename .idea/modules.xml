@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/Computer_Vision_Start.iml" filepath="$PROJECT_DIR$/.idea/Computer_Vision_Start.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/Gesture_Tracking.iml" filepath="$PROJECT_DIR$/.idea/Gesture_Tracking.iml" />
     </modules>
   </component>
 </project>
