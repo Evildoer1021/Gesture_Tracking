@@ -17,13 +17,13 @@ FINGER_LENGTH = {
     "ring": (13, 16),
     "pinky": (17, 20)
 }
-
+#adjusted using calibrate print
 THRESHOLDS = {
-    "thumb":  0.5,
-    "index":  0.6,
-    "middle": 0.6,
-    "ring":   0.6,
-    "pinky":  0.5,
+    "thumb":  0.27,
+    "index":  1.25,
+    "middle": 1.25,
+    "ring":   1.25,
+    "pinky":  1.25,
 }
 
 # Each gesture = which fingers are CURLED: (thumb, index, middle, ring, pinky)
@@ -34,6 +34,12 @@ GESTURES = {
     (False, False, False, False, False): "Stop",
     (False, True,  True,  True,  True):  "Thumbs up",
     (False, False, True,  True,  False): "Rock on",
+    (False, False, False,  True,  True):  "Gun",
+    (True,  True,  True,  True,  False): "Pinky promise",
+    (True,  True,  False,  True,  True): "No-No",
+    (True,  False,  False,  False,  True): "Three",
+    (True, False, False, False, False): "Four",
+
 }
 
 def dist(p1, p2):
@@ -54,11 +60,25 @@ def dist(p1, p2):
 
 def finger_ratio(hand, finger):
     """finds the ratio of finger base to fingertip distance """
+    if finger == "thumb":
+        return thumb_ratio(hand)
     base, tip = FINGER_LENGTH[finger]
     palm = dist(hand[base], hand[WRIST])
     if palm == 0:  # avoid dividing by zero on a bad frame
         return 0.0
-    return dist(hand[base], hand[tip]) / palm
+    return dist(hand[tip], hand[WRIST]) / dist(hand[base], hand[WRIST])
+
+def thumb_ratio(hand):
+    """
+    Thumb: closest distance from thumb tip to any other finger's base, / palm size.
+    The thumb finger is also unable to cross the base so finger ratio is inaccurate.
+    """
+    tip = hand[4]
+    palm = dist(hand[9], hand[WRIST])
+    if palm == 0:
+        return 0.0
+    closest = min(dist(tip, hand[b]) for b in FINGER_BASES if b != 1)
+    return closest / palm
 
 def fingers_curled(hand):
     """List of 5 True/False values in FINGER_LENGTH order. True = curled in."""
@@ -72,6 +92,6 @@ def recognize(hand):
     return count, name
 
 def calibrate_print(hand):
-    """Calibration mode: print every finger's ratio so you can pick thresholds.
+    """Calibration: print every finger's ratio so you can pick thresholds.
     Hold each finger straight, then curled, and write down the ranges."""
     print("  ".join(f"{f}:{finger_ratio(hand, f):.2f}" for f in FINGER_LENGTH))

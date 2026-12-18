@@ -1,7 +1,7 @@
 import cv2
 import time
 import mediapipe as mp
-
+from gesture_conditions import recognize, calibrate_print
 
 video = cv2.VideoCapture(0) # use the webcam
 
@@ -47,6 +47,13 @@ while True:
             p1 = (int(first.x * w), int(first.y * h))
             p2 = (int(second.x * w), int(second.y * h))
             cv2.line(frame, p1, p2, (255, 255, 255), 2)
+
+        count, name = recognize(hand)
+
+        wrist = hand[0]
+        x, y = int(wrist.x * w), int(wrist.y * h)
+        cv2.putText(frame, f"{name} ({count})", (x, y + 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+        calibrate_print(hand)
 
     if not success:
         break
