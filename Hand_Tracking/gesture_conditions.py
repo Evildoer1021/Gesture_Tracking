@@ -19,7 +19,7 @@ FINGER_LENGTH = {
 }
 #adjusted using calibrate print
 THRESHOLDS = {
-    "thumb":  0.27,
+    "thumb":  0.22,
     "index":  1.25,
     "middle": 1.25,
     "ring":   1.25,
@@ -69,16 +69,11 @@ def finger_ratio(hand, finger):
     return dist(hand[tip], hand[WRIST]) / dist(hand[base], hand[WRIST])
 
 def thumb_ratio(hand):
-    """
-    Thumb: closest distance from thumb tip to any other finger's base, / palm size.
-    The thumb finger is also unable to cross the base so finger ratio is inaccurate.
-    """
-    tip = hand[4]
+    """Thumb: distance from thumb tip to the middle finger's base, / palm size."""
     palm = dist(hand[9], hand[WRIST])
     if palm == 0:
         return 0.0
-    closest = min(dist(tip, hand[b]) for b in FINGER_BASES if b != 1)
-    return closest / palm
+    return dist(hand[4], hand[9]) / palm
 
 def fingers_curled(hand):
     """List of 5 True/False values in FINGER_LENGTH order. True = curled in."""
