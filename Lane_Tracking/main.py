@@ -1,56 +1,61 @@
 import cv2
 import numpy as np
-from lanes import lane_color_mask, region_mask, find_lines, average_lanes
+from lanes import (
+    ROI, roi_points, lane_color_mask, region_mask, find_lines,
+    select_ego_segments, fit_lane, LaneSmoother, lane_polyline
+)
 
-#read a mp4 of a road
 VIDEO_PATH = "DrivingDashingTest.mp4"
-video = cv2.VideoCapture(VIDEO_PATH)
-
-
 DEBUG = False
+
+video = cv2.VideoCapture(VIDEO_PATH)
+left_smooth, right_smooth = LaneSmoother(), LaneSmoother()
 
 while True:
     success, frame = video.read()
-
     if not success:
         break
 
     h, w = frame.shape[:2]
+    y_bottom, y_top = int(ROI["bottom_y"] * h), int(ROI["top_y"] * h)
+    pts = roi_points(w, h)
 
-    HOOD_Y = 0.55  # fraction of height where the hood starts
-    TOP_Y = 0.35  # how far up the road to look
-
-    pts = np.array(
-        [
-            [int(0.10 * w), int(HOOD_Y * h)],  # bottom-left
-            [int(0.38 * w), int(TOP_Y * h)],  # top-left
-            [int(0.52 * w), int(TOP_Y * h)],  # top-right
-            [int(0.75 * w), int(HOOD_Y * h)],  # bottom-right
-        ], dtype=np.int32
-    )
-
-    color = lane_color_mask(frame)
+    # ---- pipeline (frame is never overwritten) ----
+    color = lane_color_mask(frame, pts)
     roi = region_mask(color, pts)
     lines = find_lines(roi)
-    left, right = average_lanes(lines, y_bottom=int(HOOD_Y * h), y_top=int(TOP_Y * h))
+    left_segs, right_segs = select_ego_segments(lines, w, y_bottom)
+    left = left_smooth.update(fit_lane(left_segs, y_bottom, y_top))
+    right = right_smooth.update(fit_lane(right_segs, y_bottom, y_top))
 
-
+    # ---- draw on a copy of the original ----
     output = frame.copy()
+    if left is not None and right is not None:
+        left_pts = lane_polyline(left, y_bottom, y_top)
+        right_pts = lane_polyline(right, y_bottom, y_top)
+        overlay = output.copy()
+        lane_area = np.vstack([
+            left_pts,
+            right_pts[::-1]
+        ])  # go up the left, down the right
+        cv2.fillPoly(overlay, [lane_area], (0, 255, 0))
+        output = cv2.addWeighted(overlay, 0.3, output, 0.7, 0)
     for lane in (left, right):
         if lane is not None:
-            x1, y1, x2, y2 = lane
-            cv2.line(output, (x1, y1), (x2, y2), (0, 0, 255), 8)
-
-
+            cv2.polylines(
+                output,
+                [lane_polyline(lane, y_bottom, y_top)],
+                False,
+                (0, 0, 255),
+                8
+            )
 
     cv2.imshow("Lanes", output)
     if DEBUG:
-        cv2.imshow("Color mask", color)
-        cv2.imshow("ROI", roi)
+        cv2.imshow("Mask (color + ROI)", roi)
 
     if (cv2.waitKey(1) & 0xFF) == ord('q'):
         break
 
 video.release()
 cv2.destroyAllWindows()
-
